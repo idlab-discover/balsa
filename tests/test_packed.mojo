@@ -144,6 +144,18 @@ def test_packed_extensions() raises:
         _ = tree.node_extensions[2]
 
 
+def test_packed_array_materializes_complete_elements() raises:
+    from balsa.packed_views import PackedArray
+
+    # Start unaligned and leave a partial element after the two complete ones.
+    var bytes: List[UInt8] = [0, 4, 3, 2, 1, 8, 7, 6, 5, 255]
+    var field = PackedArray[DType.uint32](Span(bytes)[1:])
+    var values = field.to_list()
+    bytes[1] = 0
+    var expected: List[UInt32] = [0x01020304, 0x05060708]
+    assert_equal(values, expected)
+
+
 def test_packed_floating_bits() raises:
     var single = decode(read_file("tests/fixtures/float32_leaf.tl"))
     for bits in [UInt32(0x80000000), UInt32(0x7FC12345)]:

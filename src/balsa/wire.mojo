@@ -65,6 +65,50 @@ def width[dtype: DType]() -> Int:
         return 8
 
 
+@always_inline
+def _load_scalar[
+    dtype: DType
+](data: Span[UInt8, _], offset: Int) -> Scalar[dtype]:
+    """Read one little-endian scalar. The caller checks the full byte extent."""
+    comptime n = width[dtype]()
+    comptime if Endian.native() == .little or n == 1:
+        return (
+            data.unsafe_ptr()
+            .unsafe_offset(offset)
+            .unsafe_bitcast[Scalar[dtype]]()
+            .unsafe_load[alignment=1]()
+        )
+    else:
+        var bits = UInt64(0)
+        comptime for i in range(n):
+            bits |= UInt64(data[offset + i]) << UInt64(i * 8)
+        comptime if n == 4:
+            return Scalar[dtype](from_bits=UInt32(bits))
+        else:
+            return Scalar[dtype](from_bits=bits)
+
+
+def _copy_array_into[
+    dtype: DType
+](data: Span[UInt8, _], mut result: List[Scalar[dtype]]):
+    """Materialize complete wire elements in independently owned storage."""
+    comptime n = width[dtype]()
+    var count = len(data) // n
+    comptime if Endian.native() == .little or n == 1:
+        result.resize(unsafe_uninit_length=count)
+        if count:
+            unsafe_memcpy(
+                dest=result.unsafe_ptr().unsafe_bitcast[UInt8](),
+                src=data.unsafe_ptr(),
+                count=count * n,
+            )
+    else:
+        result.clear()
+        result.reserve(count)
+        for i in range(count):
+            result.append(_load_scalar[dtype](data, i * n))
+
+
 struct Reader[origin: Origin[mut=False]](Movable):
     """Borrows input bytes and reports the failing field and byte offset."""
 
@@ -135,25 +179,9 @@ struct Reader[origin: Origin[mut=False]](Movable):
     def scalar[dtype: DType](mut self) raises -> SIMD[dtype, 1]:
         comptime n = width[dtype]()
         self.require(n)
-        comptime if Endian.native() == .little or n == 1:
-            var value = (
-                self.data.unsafe_ptr()
-                .unsafe_offset(self.pos)
-                .unsafe_bitcast[SIMD[dtype, 1]]()
-                .unsafe_load[alignment=1]()
-            )
-            self.pos += n
-            return value
-        var bits = UInt64(0)
-        for i in range(n):
-            bits |= UInt64(self.data[self.pos + i]) << UInt64(i * 8)
+        var value = _load_scalar[dtype](self.data, self.pos)
         self.pos += n
-        comptime if n == 1:
-            return SIMD[dtype, 1](from_bits=UInt8(bits))
-        elif n == 4:
-            return SIMD[dtype, 1](from_bits=UInt32(bits))
-        else:
-            return SIMD[dtype, 1](from_bits=bits)
+        return value
 
     def array[dtype: DType](mut self) raises -> List[SIMD[dtype, 1]]:
         var result = List[SIMD[dtype, 1]]()
@@ -176,30 +204,7 @@ struct Reader[origin: Origin[mut=False]](Movable):
     def array_into[
         dtype: DType
     ](mut self, mut result: List[SIMD[dtype, 1]]) raises:
-        var count = self.scalar[DType.uint64]()
-        comptime n = width[dtype]()
-        if count > UInt64(self.limits.max_elements):
-            self.fail("array element limit exceeded")
-        if count > UInt64((len(self.data) - self.pos) // n):
-            self.fail("truncated array")
-        comptime if Endian.native() == .little or n == 1:
-            # Extent was proved by division before multiplication/allocation.
-            # Copy bytes: the wire payload need not have typed alignment.
-            result.resize(unsafe_uninit_length=Int(count))
-            var byte_count = Int(count) * n
-            if byte_count > 0:
-                unsafe_memcpy(
-                    dest=result.unsafe_ptr().unsafe_bitcast[UInt8](),
-                    src=self.data.unsafe_ptr().unsafe_offset(self.pos),
-                    count=byte_count,
-                )
-            self.pos += byte_count
-        else:
-            # Portable explicit little-endian conversion on big-endian hosts.
-            result.clear()
-            result.reserve(Int(count))
-            for _ in range(Int(count)):
-                result.append(self.scalar[dtype]())
+        _copy_array_into(self.array_bytes[dtype](), result)
 
     def extensions(mut self) raises -> List[Extension]:
         var result = List[Extension]()

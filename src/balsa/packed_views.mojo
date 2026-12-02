@@ -1,7 +1,6 @@
 """Read-only, origin-tracked views over checked little-endian checkpoint bytes."""
 
-from std.sys.info import Endian
-from .wire import Reader, Limits, width
+from .wire import Reader, Limits, width, _load_scalar, _copy_array_into
 
 
 struct PackedArray[dtype: DType, origin: Origin[mut=False]](
@@ -21,28 +20,14 @@ struct PackedArray[dtype: DType, origin: Origin[mut=False]](
     def __getitem__(self, index: Int) raises -> SIMD[Self.dtype, 1]:
         if index < 0 or index >= len(self):
             raise Error("Packed array index out of bounds")
-        comptime n = width[Self.dtype]()
-        comptime if Endian.native() == .little or n == 1:
-            return (
-                self._bytes.unsafe_ptr()
-                .unsafe_offset(index * n)
-                .unsafe_bitcast[SIMD[Self.dtype, 1]]()
-                .unsafe_load[alignment=1]()
-            )
-        else:
-            var bits = UInt64(0)
-            for i in range(n):
-                bits |= UInt64(self._bytes[index * n + i]) << UInt64(i * 8)
-            comptime if n == 4:
-                return SIMD[Self.dtype, 1](from_bits=UInt32(bits))
-            else:
-                return SIMD[Self.dtype, 1](from_bits=bits)
+        return _load_scalar[Self.dtype](
+            self._bytes, index * width[Self.dtype]()
+        )
 
     def to_list(self) raises -> List[SIMD[Self.dtype, 1]]:
         """Materialize this field for independent ownership or editing."""
-        var result = List[SIMD[Self.dtype, 1]](capacity=len(self))
-        for i in range(len(self)):
-            result.append(self[i])
+        var result = List[SIMD[Self.dtype, 1]]()
+        _copy_array_into(self._bytes, result)
         return result^
 
 
