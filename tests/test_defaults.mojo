@@ -72,7 +72,7 @@ def test_default_semantics_are_explicit() raises:
         assert_equal(encode(model), invalid)
         save(model, "build/default-invalid.tl")
         assert_equal(encode(load("build/default-invalid.tl")), invalid)
-        var fields = decode_editable(invalid.copy())
+        var fields = decode_editable(invalid)
         assert_equal(encode(fields), invalid)
         decode_into(fields, Span(invalid))
         with assert_raises():

@@ -249,13 +249,14 @@ Serialize editable fields; pass enabled=True options for semantic checks.
 Defined in `balsa.codec`.
 
 ```mojo
-def decode[dtype: DType = .float32](var data: List[UInt8], limits: Limits = Limits(Int(67108864), Int(8388608), Int(100000), Int(1000000), Int(1024)), options: ValidationOptions = ValidationOptions(Int(4), Int(4096), Int(65536), enabled=False)) raises -> Model[dtype]
+def decode[dtype: DType = .float32](data: List[UInt8], limits: Limits = Limits(Int(67108864), Int(8388608), Int(100000), Int(1000000), Int(1024)), options: ValidationOptions = ValidationOptions(Int(4), Int(4096), Int(65536), enabled=False)) raises -> Model[dtype]
 ```
 
-Decode editable fields; automatic semantic validation is opt-in.
+Borrow checkpoint bytes and return independently owned editable fields.
 
 Wire bounds, format checks and parser limits always apply. Precision must
-match the file tags. A skipped validation pass can be run with validate().
+match the file tags. Semantic validation is opt-in and can run later with
+validate().
 
 ```mojo
 def decode[origin: ImmOrigin, //, dtype: DType = .float32](data: Span[UInt8, origin], limits: Limits = Limits(Int(67108864), Int(8388608), Int(100000), Int(1000000), Int(1024)), options: ValidationOptions = ValidationOptions(Int(4), Int(4096), Int(65536), enabled=False)) raises -> Model[dtype]
@@ -292,10 +293,10 @@ Load a checkpoint of the specified precision (float32 by default).
 Defined in `balsa.codec`.
 
 ```mojo
-def decode_auto(var data: List[UInt8], limits: Limits = Limits(Int(67108864), Int(8388608), Int(100000), Int(1000000), Int(1024)), options: ValidationOptions = ValidationOptions(Int(4), Int(4096), Int(65536), enabled=False)) raises -> AnyModel
+def decode_auto(data: List[UInt8], limits: Limits = Limits(Int(67108864), Int(8388608), Int(100000), Int(1000000), Int(1024)), options: ValidationOptions = ValidationOptions(Int(4), Int(4096), Int(65536), enabled=False)) raises -> AnyModel
 ```
 
-Discover precision from the checkpoint, preserving its typed storage.
+Borrow checkpoint bytes, discover precision and return owned fields.
 
 ```mojo
 def decode_auto[origin: ImmOrigin](data: Span[UInt8, origin], limits: Limits = Limits(Int(67108864), Int(8388608), Int(100000), Int(1000000), Int(1024)), options: ValidationOptions = ValidationOptions(Int(4), Int(4096), Int(65536), enabled=False)) raises -> AnyModel

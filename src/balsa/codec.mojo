@@ -15,14 +15,15 @@ from .validation import validate, ValidationOptions
 def decode[
     dtype: DType = DType.float32
 ](
-    var data: List[UInt8],
+    data: List[UInt8],
     limits: Limits = Limits(),
     options: ValidationOptions = ValidationOptions(),
 ) raises -> Model[dtype]:
-    """Decode editable fields; automatic semantic validation is opt-in.
+    """Borrow checkpoint bytes and return independently owned editable fields.
 
     Wire bounds, format checks and parser limits always apply. Precision must
-    match the file tags. A skipped validation pass can be run with validate().
+    match the file tags. Semantic validation is opt-in and can run later with
+    validate().
     """
     return decode[dtype](Span(data), limits, options)
 
@@ -326,11 +327,11 @@ def checkpoint_dtype[
 
 
 def decode_auto(
-    var data: List[UInt8],
+    data: List[UInt8],
     limits: Limits = Limits(),
     options: ValidationOptions = ValidationOptions(),
 ) raises -> AnyModel:
-    """Discover precision from the checkpoint, preserving its typed storage."""
+    """Borrow checkpoint bytes, discover precision and return owned fields."""
     return decode_auto(Span(data), limits, options)
 
 

@@ -61,7 +61,7 @@ def make_stump() -> Model[DType.float32]:
 def test_native_model_roundtrip() raises:
     var model = make_stump()
     var bytes = encode(model)
-    var restored = decode(bytes.copy())
+    var restored = decode(bytes)
     assert_equal(encode(restored), bytes)
     save(model, "build/native-stump.tl")
 
@@ -73,7 +73,7 @@ def test_upstream_stump_and_bit_preservation() raises:
     model.trees[0].leaf_value[1] = Float32(from_bits=UInt32(0x7FC01234))
     model.trees[0].leaf_value[2] = Float32(from_bits=UInt32(0x80000000))
     var bytes = encode(model)
-    var restored = decode(bytes.copy())
+    var restored = decode(bytes)
     assert_equal(
         restored.trees[0].leaf_value[1].to_bits[DType.uint32](),
         UInt32(0x7FC01234),
@@ -88,7 +88,7 @@ def test_upstream_stump_and_bit_preservation() raises:
         from_bits=UInt64(0x7FF8000000001234)
     )
     var double_bytes = encode(double_model)
-    var double_restored = decode[DType.float64](double_bytes.copy())
+    var double_restored = decode[DType.float64](double_bytes)
     assert_equal(encode(double_restored), double_bytes)
 
 
@@ -97,9 +97,9 @@ def test_all_truncated_prefixes() raises:
     var prefix = List[UInt8]()
     for byte in bytes:
         with assert_raises():
-            _ = decode(prefix.copy())
+            _ = decode(prefix)
         prefix.append(byte)
-    _ = decode(prefix^)
+    _ = decode(prefix)
 
 
 def test_bad_wire_header_and_limits() raises:
@@ -107,37 +107,37 @@ def test_bad_wire_header_and_limits() raises:
     var bad = bytes.copy()
     bad[0] = 3
     with assert_raises():
-        _ = decode(bad.copy())
+        _ = decode(bad)
     bad = bytes.copy()
     bad[13] = 3
     with assert_raises():
-        _ = decode(bad.copy())
+        _ = decode(bad)
     bad = bytes.copy()
     # UInt64 num_tree at byte 14: malicious maximum unsigned count.
     for i in range(14, 22):
         bad[i] = 255
     with assert_raises():
-        _ = decode(bad.copy())
+        _ = decode(bad)
     bad = bytes.copy()
     bad.append(0)
     with assert_raises():
-        _ = decode(bad.copy())
+        _ = decode(bad)
     with assert_raises():
-        _ = decode(bytes.copy(), Limits(max_bytes=20))
+        _ = decode(bytes, Limits(max_bytes=20))
     with assert_raises():
         _ = load("tests/fixtures/float32_op2_missing0.tl", Limits(max_bytes=20))
     with assert_raises():
-        _ = decode(bytes.copy(), Limits(max_nodes=2))
+        _ = decode(bytes, Limits(max_nodes=2))
     with assert_raises():
-        _ = decode(bytes.copy(), Limits(max_elements=2))
+        _ = decode(bytes, Limits(max_elements=2))
     with assert_raises():
-        _ = decode(bytes.copy(), Limits(max_bytes=-1))
+        _ = decode(bytes, Limits(max_bytes=-1))
     # num_class count starts at byte 32, independently annotated from v4.
     bad = bytes.copy()
     for i in range(32, 40):
         bad[i] = 255
     with assert_raises():
-        _ = decode(bad.copy())
+        _ = decode(bad)
 
 
 def test_malformed_models() raises:
@@ -180,7 +180,7 @@ def test_extensions_survive_all_slots() raises:
     model.trees[0].tree_extensions.append(extension.copy())
     model.trees[0].node_extensions.append(extension.copy())
     var bytes = encode(model)
-    var restored = decode(bytes.copy())
+    var restored = decode(bytes)
     assert_equal(encode(restored), bytes)
     assert_equal(restored.extensions[0].payload, bytes_of("abcd"))
     save(restored, "build/native-extensions.tl")
@@ -215,7 +215,7 @@ def test_mutated_checkpoints_are_bounded() raises:
         mutated[offset] ^= 128
         var model: Model[DType.float32]
         try:
-            model = decode(mutated^, options=ValidationOptions(enabled=True))
+            model = decode(mutated, options=ValidationOptions(enabled=True))
         except:
             continue
         _ = encode(model, options=ValidationOptions(enabled=True))
@@ -313,7 +313,7 @@ def test_text_access_preserves_bytes() raises:
         _ = model.attributes_text()
     # Text errors never prevent lossless raw-byte transport.
     var bytes = encode(model)
-    var raw = decode(bytes.copy())
+    var raw = decode(bytes)
     assert_equal(encode(raw), bytes)
     model.set_postprocessor_name("")
     assert_equal(model.postprocessor_name(), "")
@@ -342,28 +342,28 @@ def test_auto_precision_and_limits() raises:
             )
     var bytes = read_file("tests/fixtures/float32_leaf.tl")
     with assert_raises():
-        _ = decode_auto(bytes.copy(), Limits(max_bytes=14))
+        _ = decode_auto(bytes, Limits(max_bytes=14))
     with assert_raises():
         _ = load_auto("tests/fixtures/float32_leaf.tl", Limits(max_bytes=14))
     with assert_raises():
-        _ = decode_auto(bytes.copy(), Limits(max_nodes=0))
+        _ = decode_auto(bytes, Limits(max_nodes=0))
     var prefix = List[UInt8]()
     for i in range(14):
         with assert_raises():
-            _ = decode_auto(prefix.copy())
+            _ = decode_auto(prefix)
         prefix.append(bytes[i])
     bytes[13] = TypeInfo.FLOAT64
     with assert_raises():
-        _ = decode_auto(bytes.copy())
+        _ = decode_auto(bytes)
     bytes[12] = TypeInfo.UINT32
     bytes[13] = TypeInfo.UINT32
     with assert_raises():
-        _ = decode_auto(bytes.copy())
+        _ = decode_auto(bytes)
     bytes[12] = TypeInfo.FLOAT32
     bytes[13] = TypeInfo.FLOAT32
     bytes[0] = 3
     with assert_raises():
-        _ = decode_auto(bytes.copy())
+        _ = decode_auto(bytes)
     with assert_raises():
         _ = load[DType.float32]("tests/fixtures/float64_leaf.tl")
 
@@ -522,7 +522,7 @@ def test_zero_sized_extensions() raises:
         Extension(bytes_of("empty"), 8, 0, [])
     )
     var bytes = encode(model)
-    var restored = decode(bytes.copy())
+    var restored = decode(bytes)
     assert_equal(encode(restored), bytes)
     assert_equal(restored.extensions[0].count, UInt64(7))
 
@@ -650,7 +650,7 @@ def test_reuse_failure_diagnostics_and_recovery() raises:
             prefix.resize(length, 0)
             var expected = String()
             try:
-                _ = decode(prefix.copy(), options=options)
+                _ = decode(prefix, options=options)
             except err:
                 expected = String(err)
             assert_equal(expected != "", True)
@@ -703,7 +703,7 @@ def test_parallel_validation_error_precedence() raises:
             var options = ValidationOptions(workers, 0, 0, enabled=True)
             validate(valid, Limits(), options)
             var bytes = encode(valid, Limits(), options)
-            var decoded = decode(bytes.copy(), Limits(), options)
+            var decoded = decode(bytes, Limits(), options)
             assert_equal(encode(decoded), bytes)
             for scenario in range(9):
                 var model = valid.copy()
@@ -785,7 +785,7 @@ def test_parallel_validation_precisions_and_shapes() raises:
         var data = read_file(path)
         for workers in [2, 4, 8]:
             var options = ValidationOptions(workers, 0, 0, enabled=True)
-            var model = decode_auto(data.copy(), Limits(), options)
+            var model = decode_auto(data, Limits(), options)
             assert_equal(encode(model, Limits(), options), data)
             save(model, "build/parallel-roundtrip.tl", Limits(), options)
             var loaded = load_auto(
@@ -921,12 +921,12 @@ def test_validation_opt_out_and_deferred_validation() raises:
             _ = encode(model, options=ValidationOptions(enabled=True))
         var data = encode(model, options=unchecked)
         with assert_raises():
-            _ = decode(data.copy(), options=ValidationOptions(enabled=True))
-        var restored = decode(data.copy(), options=unchecked)
+            _ = decode(data, options=ValidationOptions(enabled=True))
+        var restored = decode(data, options=unchecked)
         assert_equal(encode(restored, options=unchecked), data)
         with assert_raises():
             validate(restored, options=unchecked)
-        var automatic = decode_auto(data.copy(), options=unchecked)
+        var automatic = decode_auto(data, options=unchecked)
         assert_equal(encode(automatic, options=unchecked), data)
         save(automatic, "build/unchecked.tl", options=unchecked)
         with assert_raises():
@@ -955,17 +955,17 @@ def test_validation_opt_out_preserves_wire_checks() raises:
     var prefix = List[UInt8]()
     for byte in data:
         with assert_raises():
-            _ = decode(prefix.copy(), options=unchecked)
+            _ = decode(prefix, options=unchecked)
         prefix.append(byte)
     for offset in [0, 12, 13]:
         var bad = data.copy()
         bad[offset] = 255
         with assert_raises():
-            _ = decode_auto(bad^, options=unchecked)
+            _ = decode_auto(bad, options=unchecked)
     var trailing = data.copy()
     trailing.append(0)
     with assert_raises():
-        _ = decode(trailing^, options=unchecked)
+        _ = decode(trailing, options=unchecked)
     for limits in [
         Limits(max_bytes=20),
         Limits(max_elements=2),
@@ -973,7 +973,7 @@ def test_validation_opt_out_preserves_wire_checks() raises:
         Limits(max_bytes=-1),
     ]:
         with assert_raises():
-            _ = decode(data.copy(), limits, unchecked)
+            _ = decode(data, limits, unchecked)
     var model = make_stump()
     with assert_raises():
         _ = encode(model, Limits(max_bytes=20), unchecked)
@@ -986,15 +986,15 @@ def test_validation_opt_out_preserves_wire_checks() raises:
     two.num_tree = 2
     var two_bytes = encode(two)
     with assert_raises():
-        _ = decode(two_bytes^, Limits(max_trees=1), unchecked)
+        _ = decode(two_bytes, Limits(max_trees=1), unchecked)
     var double_model = load[DType.float64]("tests/fixtures/float64_leaf.tl")
     double_model.num_feature = -1
     var double_bytes = encode(double_model, options=unchecked)
-    var restored = decode_auto(double_bytes.copy(), options=unchecked)
+    var restored = decode_auto(double_bytes, options=unchecked)
     assert_equal(encode(restored, options=unchecked), double_bytes)
     with assert_raises():
         _ = decode[DType.float64](
-            double_bytes^, options=ValidationOptions(enabled=True)
+            double_bytes, options=ValidationOptions(enabled=True)
         )
 
 

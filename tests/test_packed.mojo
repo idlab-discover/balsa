@@ -16,7 +16,7 @@ def test_packed_roundtrip() raises:
     assert_equal(encode(model.to_model()), data)
     assert_equal(model.num_trees(), 1)
     var tree = model.tree(0)
-    var editable = decode(data.copy())
+    var editable = decode(data)
     assert_equal(tree.threshold.to_list(), editable.trees[0].threshold)
     assert_equal(tree.cleft.to_list(), editable.trees[0].cleft)
     data.clear()
@@ -45,7 +45,7 @@ def check_fields[dtype: DType](prefix: String) raises:
         var path = "tests/fixtures/" + prefix + "_" + shape + ".tl"
         var bytes = read_file(path)
         var model = packed.load[dtype](path)
-        var editable = decode[dtype](bytes.copy())
+        var editable = decode[dtype](bytes)
         assert_equal(packed.encode(model), bytes)
         assert_equal(packed.encode(packed.load_auto(path)), bytes)
         for i in range(model.num_trees()):
@@ -177,7 +177,7 @@ def compare_errors(
     var ordinary_error = String()
     var packed_error = String()
     try:
-        _ = decode(data.copy(), limits, options)
+        _ = decode(data, limits, options)
     except err:
         ordinary_error = String(err)
     try:
@@ -208,7 +208,7 @@ def test_packed_truncations_and_limits() raises:
 
 def test_packed_semantic_validation_and_corruption() raises:
     var bytes = read_file("tests/fixtures/float32_op2_missing0.tl")
-    var original = decode(bytes.copy())
+    var original = decode(bytes)
     var unchecked = ValidationOptions(enabled=False)
     original.trees[0].cleft[0] = 0
     var invalid = encode(original, options=unchecked)
