@@ -4,7 +4,9 @@
 
 A native Mojo library for reading, editing, validating and writing Treelite v4
 checkpoints. Supports float32 and float64 models; inference is out of scope.
-Tested against Treelite 4.6.1, with no Python or libtreelite runtime dependency.
+Checkpoint interoperability is verified on Linux x86-64 with Treelite 4.6.1,
+4.7.0, 4.7.1, 4.7.2, 4.8.0 and 4.8.1. Balsa has no Python or libtreelite
+runtime dependency.
 
 ## License
 

@@ -10,10 +10,19 @@ pixi run --locked check
 pixi run --locked -e docs docs-check
 pixi run --locked -e oracle fixtures-check
 pixi run --locked -e oracle interop
+pixi run --locked -e oracle forward-interop
 pixi run --locked -e frameworks framework-fixtures-check
 pixi run --locked -e frameworks framework-interop
 pixi run --locked -e packaging conda-build
 ```
+
+The golden fixtures use Treelite 4.6.1. The forward interoperability check
+installs the listed Treelite wheels in a temporary Python environment and
+builds three small models with each release. It checks byte-exact packed and
+editable roundtrips, enables semantic validation and uses the same Treelite
+release to read back a Balsa edit. To verify a new v4 release, add its exact
+version to `tools/check_forward_interop.sh`, run `forward-interop`, then update
+the tested versions in the README.
 
 The supported platform is Linux x86-64. A C linker such as GCC is needed for
 consumer compilation. Mojo 1.2.0 and MAX core 26.7.0 come from the same stable

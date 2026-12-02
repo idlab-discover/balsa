@@ -47,6 +47,7 @@ treelite = "==4.6.1"
 fixtures = "python tools/fixtures.py"
 fixtures-check = "python tools/fixtures.py --check"
 interop = { cmd = "python tools/interop.py", depends-on = ["build", "test"] }
+forward-interop = "bash tools/check_forward_interop.sh"
 framework-interop = { cmd = "python tools/framework_interop.py", depends-on = ["build", "test-frameworks"] }
 
 [feature.frameworks.pypi-dependencies]

@@ -34,6 +34,7 @@ jobs:
         run: |
           pixi run --locked -e oracle fixtures-check
           pixi run --locked -e oracle interop
+          pixi run --locked -e oracle forward-interop
       - name: Verify trained framework fixtures and interoperability
         run: |
           pixi run --locked -e frameworks framework-fixtures-check

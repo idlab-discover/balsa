@@ -2,8 +2,8 @@
 
 As of 2026-09-18, Balsa 0.2.0 completed its scoped Treelite v4 checkpoint
 milestone on Linux x86-64: reading, inspection, editing, validation and writing,
-with float32/float32 and float64/float64 models. Compatibility is tested against
-Treelite 4.6.1. This is not a claim of full Treelite API or producer-version parity.
+with float32/float32 and float64/float64 models. The release used Treelite 4.6.1 as
+its oracle. The [README](../README.md) lists the producer versions verified since then.
 
 ## Completed
 
@@ -29,7 +29,8 @@ outstanding tasks. Its performance results remain tied to its named revisions.
 - Native macOS ARM measurements and installation tests precede any platform
   support claim. Linux ARM is a separate target. Neither is covered by Linux
   x86-64 measurements or the current recipe/CI.
-- More producer versions need their own compatibility fixtures if advertised.
+- Run the [forward interoperability check](distribution.md#build-and-validate)
+  with each new Treelite v4 release before adding it to the verified versions.
 - The new corpus contains independently trained trees on generated data, not
   production datasets. Cold disk, durable writes, concurrent serving, and broad
   deployment performance remain outside the measured claim.
