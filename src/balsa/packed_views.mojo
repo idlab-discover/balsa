@@ -14,6 +14,13 @@ struct PackedArray[dtype: DType, origin: Origin[mut=False]](
     def __init__(out self, data: Span[UInt8, Self.origin]):
         self._bytes = data
 
+    @staticmethod
+    def _read[
+        field: StaticString
+    ](mut reader: Reader[Self.origin]) raises -> Self:
+        reader.field = field
+        return Self(reader.array_bytes[Self.dtype]())
+
     def __len__(self) -> Int:
         return len(self._bytes) // width[Self.dtype]()
 
@@ -29,13 +36,6 @@ struct PackedArray[dtype: DType, origin: Origin[mut=False]](
         var result = List[SIMD[Self.dtype, 1]]()
         _copy_array_into(self._bytes, result)
         return result^
-
-
-def _array[
-    origin: Origin[mut=False], //, field: StaticString, dtype: DType
-](mut reader: Reader[origin],) raises -> PackedArray[dtype, origin=origin]:
-    reader.field = field
-    return PackedArray[dtype](reader.array_bytes[dtype]())
 
 
 @fieldwise_init
@@ -144,36 +144,28 @@ struct PackedTree[dtype: DType, origin: Origin[mut=False]](Copyable, Movable):
             reader.fail("invalid node count or total node limit exceeded")
         total_nodes += Int(self.num_nodes)
         reader.read["has_categorical_split"](self.has_categorical_split)
-        self.node_type = _array["node_type", DType.int8](reader)
-        self.cleft = _array["cleft", DType.int32](reader)
-        self.cright = _array["cright", DType.int32](reader)
-        self.split_index = _array["split_index", DType.int32](reader)
-        self.default_left = _array["default_left", DType.uint8](reader)
-        self.leaf_value = _array["leaf_value", Self.dtype](reader)
-        self.threshold = _array["threshold", Self.dtype](reader)
-        self.cmp = _array["cmp", DType.int8](reader)
-        self.category_list_right_child = _array[
-            "category_list_right_child", DType.uint8
-        ](reader)
-        self.leaf_vector = _array["leaf_vector", Self.dtype](reader)
-        self.leaf_vector_begin = _array["leaf_vector_begin", DType.uint64](
+        self.node_type = ._read["node_type"](reader)
+        self.cleft = ._read["cleft"](reader)
+        self.cright = ._read["cright"](reader)
+        self.split_index = ._read["split_index"](reader)
+        self.default_left = ._read["default_left"](reader)
+        self.leaf_value = ._read["leaf_value"](reader)
+        self.threshold = ._read["threshold"](reader)
+        self.cmp = ._read["cmp"](reader)
+        self.category_list_right_child = ._read["category_list_right_child"](
             reader
         )
-        self.leaf_vector_end = _array["leaf_vector_end", DType.uint64](reader)
-        self.category_list = _array["category_list", DType.uint32](reader)
-        self.category_list_begin = _array["category_list_begin", DType.uint64](
-            reader
-        )
-        self.category_list_end = _array["category_list_end", DType.uint64](
-            reader
-        )
-        self.data_count = _array["data_count", DType.uint64](reader)
-        self.data_count_present = _array["data_count_present", DType.uint8](
-            reader
-        )
-        self.sum_hess = _array["sum_hess", DType.float64](reader)
-        self.sum_hess_present = _array["sum_hess_present", DType.uint8](reader)
-        self.gain = _array["gain", DType.float64](reader)
-        self.gain_present = _array["gain_present", DType.uint8](reader)
+        self.leaf_vector = ._read["leaf_vector"](reader)
+        self.leaf_vector_begin = ._read["leaf_vector_begin"](reader)
+        self.leaf_vector_end = ._read["leaf_vector_end"](reader)
+        self.category_list = ._read["category_list"](reader)
+        self.category_list_begin = ._read["category_list_begin"](reader)
+        self.category_list_end = ._read["category_list_end"](reader)
+        self.data_count = ._read["data_count"](reader)
+        self.data_count_present = ._read["data_count_present"](reader)
+        self.sum_hess = ._read["sum_hess"](reader)
+        self.sum_hess_present = ._read["sum_hess_present"](reader)
+        self.gain = ._read["gain"](reader)
+        self.gain_present = ._read["gain_present"](reader)
         self.tree_extensions = _extensions["tree_extensions"](reader)
         self.node_extensions = _extensions["node_extensions"](reader)
